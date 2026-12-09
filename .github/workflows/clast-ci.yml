@@ -53,6 +53,12 @@ jobs:
           dotnet build Src/Generated/Google.Apis.Bigquery.v2/Google.Apis.Bigquery.v2.csproj -c Release
           dotnet build Src/Generated/Google.Apis.Gmail.v1/Google.Apis.Gmail.v1.csproj -c Release
 
+      # Integration tests need real GCP credentials, so CI can't run them, but it builds them so they
+      # can't silently stop compiling (they did once: the port removed the transitive Newtonsoft/net462 they relied on).
+      - name: Build integration tests (compile only)
+        shell: bash
+        run: dotnet build Src/Support/Google.Apis.IntegrationTests/Google.Apis.IntegrationTests.csproj -c Release
+
   # Native-AOT smoke test. The IsAotCompatible analyzers above only see each library's own code; a schema or
   # request missing from a client's committed *.JsonContext.cs surfaces only at runtime, in a binary with
   # reflection-based serialization disabled. So publish Tools/ClastAotSmoke with PublishAot (any trim/AOT warning
