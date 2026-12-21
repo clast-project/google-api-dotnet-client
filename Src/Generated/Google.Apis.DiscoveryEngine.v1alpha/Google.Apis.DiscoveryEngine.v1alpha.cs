@@ -14310,18 +14310,30 @@ namespace Google.Apis.DiscoveryEngine.v1alpha
                                 }
                             }
 
-                            /// <summary>Creates a new AlphaEvolveExperiment.</summary>
+                            /// <summary>
+                            /// Creates a new AlphaEvolveExperiment. Pass `-` as the session ID in
+                            /// CreateAlphaEvolveExperimentRequest.parent to have the server create a new session
+                            /// carrying the `alpha-evolve` label for the experiment; the returned
+                            /// AlphaEvolveExperiment.name carries the concrete session ID for all subsequent calls.
+                            /// </summary>
                             /// <param name="body">The body of the request.</param>
                             /// <param name="parent">
                             /// Required. The parent resource name (Session) of the experiment. Format:
                             /// `projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/sessions/{session}`
+                            /// Use `-` as `{session}` to have the server create a new session carrying the
+                            /// `alpha-evolve` label automatically.
                             /// </param>
                             public virtual CreateRequest Create(Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudDiscoveryengineV1alphaAlphaEvolveExperiment body, string parent)
                             {
                                 return new CreateRequest(this.service, body, parent);
                             }
 
-                            /// <summary>Creates a new AlphaEvolveExperiment.</summary>
+                            /// <summary>
+                            /// Creates a new AlphaEvolveExperiment. Pass `-` as the session ID in
+                            /// CreateAlphaEvolveExperimentRequest.parent to have the server create a new session
+                            /// carrying the `alpha-evolve` label for the experiment; the returned
+                            /// AlphaEvolveExperiment.name carries the concrete session ID for all subsequent calls.
+                            /// </summary>
                             public class CreateRequest : DiscoveryEngineBaseServiceRequest<Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudDiscoveryengineV1alphaAlphaEvolveExperiment>
                             {
                                 /// <summary>Constructs a new Create request.</summary>
@@ -14335,6 +14347,8 @@ namespace Google.Apis.DiscoveryEngine.v1alpha
                                 /// <summary>
                                 /// Required. The parent resource name (Session) of the experiment. Format:
                                 /// `projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/sessions/{session}`
+                                /// Use `-` as `{session}` to have the server create a new session carrying the
+                                /// `alpha-evolve` label automatically.
                                 /// </summary>
                                 [Google.Apis.Util.RequestParameterAttribute("parent", Google.Apis.Util.RequestParameterType.Path)]
                                 public virtual string Parent { get; private set; }
@@ -14477,17 +14491,39 @@ namespace Google.Apis.DiscoveryEngine.v1alpha
                                 }
                             }
 
-                            /// <summary>List all AlphaEvolveExperiments in a given session.</summary>
+                            /// <summary>
+                            /// Lists AlphaEvolveExperiments in a given session, or across the caller's sessions
+                            /// carrying the `alpha-evolve` label in the engine when the session ID is `-`. When listing
+                            /// across an engine (`sessions/-`), ListAlphaEvolveExperimentsRequest.page_size paginates
+                            /// over matching sessions rather than individual experiments: a page may come back with
+                            /// fewer experiments (including empty) while
+                            /// ListAlphaEvolveExperimentsResponse.next_page_token is still set, or with more than
+                            /// `page_size` experiments when a session holds multiple experiments. Only an empty
+                            /// `next_page_token` indicates the end. Sessions without the `alpha-evolve` label are not
+                            /// enumerated under `-` and must be listed by concrete session ID.
+                            /// </summary>
                             /// <param name="parent">
-                            /// Required. The parent resource name (Session) of the Session. Format:
+                            /// Required. The parent resource name (Session) of the experiments to list. Format:
                             /// `projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/sessions/{session}`
+                            /// Use `-` as `{session}` to list across the caller's sessions carrying the `alpha-evolve`
+                            /// label in the engine.
                             /// </param>
                             public virtual ListRequest List(string parent)
                             {
                                 return new ListRequest(this.service, parent);
                             }
 
-                            /// <summary>List all AlphaEvolveExperiments in a given session.</summary>
+                            /// <summary>
+                            /// Lists AlphaEvolveExperiments in a given session, or across the caller's sessions
+                            /// carrying the `alpha-evolve` label in the engine when the session ID is `-`. When listing
+                            /// across an engine (`sessions/-`), ListAlphaEvolveExperimentsRequest.page_size paginates
+                            /// over matching sessions rather than individual experiments: a page may come back with
+                            /// fewer experiments (including empty) while
+                            /// ListAlphaEvolveExperimentsResponse.next_page_token is still set, or with more than
+                            /// `page_size` experiments when a session holds multiple experiments. Only an empty
+                            /// `next_page_token` indicates the end. Sessions without the `alpha-evolve` label are not
+                            /// enumerated under `-` and must be listed by concrete session ID.
+                            /// </summary>
                             public class ListRequest : DiscoveryEngineBaseServiceRequest<Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudDiscoveryengineV1alphaListAlphaEvolveExperimentsResponse>
                             {
                                 /// <summary>Constructs a new List request.</summary>
@@ -14498,22 +14534,30 @@ namespace Google.Apis.DiscoveryEngine.v1alpha
                                 }
 
                                 /// <summary>
-                                /// Required. The parent resource name (Session) of the Session. Format:
+                                /// Required. The parent resource name (Session) of the experiments to list. Format:
                                 /// `projects/{project}/locations/{location}/collections/{collection}/engines/{engine}/sessions/{session}`
+                                /// Use `-` as `{session}` to list across the caller's sessions carrying the
+                                /// `alpha-evolve` label in the engine.
                                 /// </summary>
                                 [Google.Apis.Util.RequestParameterAttribute("parent", Google.Apis.Util.RequestParameterType.Path)]
                                 public virtual string Parent { get; private set; }
 
                                 /// <summary>
-                                /// Optional. The maximum number of experiments to return. The service may return fewer
-                                /// than this value.
+                                /// Optional. Defaults to 100; values above 1000 are coerced to 1000. For a concrete
+                                /// session, the maximum number of experiments to return. When `parent` uses wildcard
+                                /// session `-`, `page_size` bounds the number of matching sessions queried per page; a
+                                /// page may return fewer experiments (including zero) while `next_page_token` is
+                                /// non-empty, or more than `page_size` experiments when a session contains multiple
+                                /// experiments.
                                 /// </summary>
                                 [Google.Apis.Util.RequestParameterAttribute("pageSize", Google.Apis.Util.RequestParameterType.Query)]
                                 public virtual System.Nullable<int> PageSize { get; set; }
 
                                 /// <summary>
-                                /// Optional. A page token, received from a previous `ListAlphaEvolveExperiments` call.
-                                /// Provide this to retrieve the subsequent page.
+                                /// Optional. A page token received from a previous `ListAlphaEvolveExperiments` call.
+                                /// Provide this to retrieve the subsequent page. Page tokens are valid only for the
+                                /// listing mode (concrete session or `-`) that returned them; a token returned for `-`
+                                /// is also bound to its engine.
                                 /// </summary>
                                 [Google.Apis.Util.RequestParameterAttribute("pageToken", Google.Apis.Util.RequestParameterType.Query)]
                                 public virtual string PageToken { get; set; }
@@ -26869,6 +26913,69 @@ namespace Google.Apis.DiscoveryEngine.v1alpha
                     }
                 }
 
+                /// <summary>
+                /// Interacts with the sources of a notebook. Needs a side channel with the user's EUC.
+                /// </summary>
+                /// <param name="body">The body of the request.</param>
+                /// <param name="name">
+                /// Required. Full resource name of Notebook, such as
+                /// `projects/{project}/locations/{location}/notebooks/{notebook_id}`.
+                /// </param>
+                public virtual InteractSourcesRequest InteractSources(Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudNotebooklmV1alphaInteractSourcesRequest body, string name)
+                {
+                    return new InteractSourcesRequest(this.service, body, name);
+                }
+
+                /// <summary>
+                /// Interacts with the sources of a notebook. Needs a side channel with the user's EUC.
+                /// </summary>
+                public class InteractSourcesRequest : DiscoveryEngineBaseServiceRequest<Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudNotebooklmV1alphaInteractSourcesResponse>
+                {
+                    /// <summary>Constructs a new InteractSources request.</summary>
+                    public InteractSourcesRequest(Google.Apis.Services.IClientService service, Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudNotebooklmV1alphaInteractSourcesRequest body, string name) : base(service)
+                    {
+                        Name = name;
+                        Body = body;
+                        InitParameters();
+                    }
+
+                    /// <summary>
+                    /// Required. Full resource name of Notebook, such as
+                    /// `projects/{project}/locations/{location}/notebooks/{notebook_id}`.
+                    /// </summary>
+                    [Google.Apis.Util.RequestParameterAttribute("name", Google.Apis.Util.RequestParameterType.Path)]
+                    public virtual string Name { get; private set; }
+
+                    /// <summary>Gets or sets the body of this request.</summary>
+                    Google.Apis.DiscoveryEngine.v1alpha.Data.GoogleCloudNotebooklmV1alphaInteractSourcesRequest Body { get; set; }
+
+                    /// <summary>Returns the body of the request.</summary>
+                    protected override object GetBody() => Body;
+
+                    /// <summary>Gets the method name.</summary>
+                    public override string MethodName => "interactSources";
+
+                    /// <summary>Gets the HTTP method.</summary>
+                    public override string HttpMethod => "POST";
+
+                    /// <summary>Gets the REST path.</summary>
+                    public override string RestPath => "v1alpha/{+name}:interactSources";
+
+                    /// <summary>Initializes InteractSources parameter list.</summary>
+                    protected override void InitParameters()
+                    {
+                        base.InitParameters();
+                        RequestParameters.Add("name", new Google.Apis.Discovery.Parameter
+                        {
+                            Name = "name",
+                            IsRequired = true,
+                            ParameterType = "path",
+                            DefaultValue = null,
+                            Pattern = @"^projects/[^/]+/locations/[^/]+/notebooks/[^/]+$",
+                        });
+                    }
+                }
+
                 /// <summary>Lists the notebooks ordered by last view time.</summary>
                 /// <param name="parent">
                 /// Required. The parent branch resource name, such as `projects/{project}/locations/{location}`.
@@ -28971,7 +29078,13 @@ namespace Google.Apis.DiscoveryEngine.v1alpha
                         /// `license_assignment_state = NO_LICENSE_ATTEMPTED_LOGIN` to list users who attempted login
                         /// but no license assigned. * `license_assignment_state != NO_LICENSE_ATTEMPTED_LOGIN` to
                         /// filter out users who attempted login but no license assigned. * `user_principal =
-                        /// user1@example.com` to list user license for `user1@example.com`.
+                        /// user1@example.com` to list user license for `user1@example.com`. *
+                        /// `containsCaseInsensitive(user_principal, "ann")` to list user licenses whose
+                        /// `user_principal` contains `ann`, ignoring case. The text must be a double-quoted string of 1
+                        /// to 256 bytes in UTF-8. In it, a backslash escapes a double quote or a backslash, and no
+                        /// other character. The function is supported only for `user_principal`. Combine terms with a
+                        /// comma; every term must match. For example: `license_assignment_state = ASSIGNED,
+                        /// containsCaseInsensitive(user_principal, "ann")`.
                         /// </summary>
                         [Google.Apis.Util.RequestParameterAttribute("filter", Google.Apis.Util.RequestParameterType.Query)]
                         public virtual string Filter { get; set; }
@@ -32603,9 +32716,10 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
 
     /// <summary>
     /// Creates a one-way mapping of terms in search query to synonyms. The specified synonyms will act as synonyms for
-    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: Query
-    /// with "shoes" will also be considered as query with "running shoes", but query with "running shoes" will not be
-    /// considered as query with "shoes".
+    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: With term
+    /// "sandals" and synonyms "flip-flops" and "slides", a query with "sandals" will also be considered as a query with
+    /// "flip-flops" and "slides", but a query with "flip-flops" will not be considered as a query with "sandals" or
+    /// "slides".
     /// </summary>
     public class GoogleCloudDiscoveryengineV1ControlOnewaySynonymsAction : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -35441,15 +35555,16 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// features, if it's present, all other feature state settings are ignored. * `agent-gallery` *
         /// `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` * `people-search` *
         /// `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` * `session-sharing` *
-        /// `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access` *
-        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
-        /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
-        /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `personalization-memory` * `personalization-memory-inferred` * `personalization-memory-user-defined` *
+        /// `personalization-suggested-highlights` * `mobile-app-access` * `disable-agent-sharing` *
+        /// `disable-image-generation` * `disable-video-generation` * `music-generation` * `speech-generation` *
+        /// `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload` *
+        /// `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -40483,6 +40598,14 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         [Newtonsoft.Json.JsonPropertyAttribute("parentPrograms")]
         public virtual System.Collections.Generic.IList<string> ParentPrograms { get; set; }
 
+        /// <summary>
+        /// Output only. Position of the program in its experiment's creation order, starting at 1 and unique within the
+        /// experiment. Zero for programs created before the service assigned sequence numbers, and unset on
+        /// `AcquirePrograms` responses.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sequenceNumber")]
+        public virtual System.Nullable<long> SequenceNumber { get; set; }
+
         /// <summary>Output only. State of the program.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("state")]
         public virtual string State { get; set; }
@@ -45210,9 +45333,10 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
 
     /// <summary>
     /// Creates a one-way mapping of terms in search query to synonyms. The specified synonyms will act as synonyms for
-    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: Query
-    /// with "shoes" will also be considered as query with "running shoes", but query with "running shoes" will not be
-    /// considered as query with "shoes".
+    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: With term
+    /// "sandals" and synonyms "flip-flops" and "slides", a query with "sandals" will also be considered as a query with
+    /// "flip-flops" and "slides", but a query with "flip-flops" will not be considered as a query with "sandals" or
+    /// "slides".
     /// </summary>
     public class GoogleCloudDiscoveryengineV1alphaControlOnewaySynonymsAction : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -49058,6 +49182,20 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         public virtual System.Collections.Generic.IList<string> DataStoreIds { get; set; }
 
         /// <summary>
+        /// Optional. Fully qualified resource names of associated data stores. Data stores may be in different
+        /// collections, but must be in the same project and location as the engine. Supported for SOLUTION_TYPE_SEARCH,
+        /// SOLUTION_TYPE_AI_MODE, and SOLUTION_TYPE_GENERATIVE_CHAT engines. SOLUTION_TYPE_CHAT and
+        /// SOLUTION_TYPE_RECOMMENDATION do not support `data_stores`; use data_store_ids instead. Format:
+        /// `projects/{project_number}/locations/{location}/collections/{collection}/dataStores/{data_store}` A numeric
+        /// `{project_number}` and the full collection-qualified resource name are required; project IDs and
+        /// collection-less `DataStore` names are rejected. Note this field is a superset of data_store_ids. If both
+        /// `data_stores` and `data_store_ids` are set, they are merged and deduplicated, and data stores in
+        /// `default_collection` are also returned in `data_store_ids`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("dataStores")]
+        public virtual System.Collections.Generic.IList<string> DataStores { get; set; }
+
+        /// <summary>
         /// Output only. Whether the project is allowed to set `global_feature_toggle_state` to `DELAYED`.
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("delayedGlobalFeatureToggleStateAllowed")]
@@ -49094,15 +49232,16 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// features, if it's present, all other feature state settings are ignored. * `agent-gallery` *
         /// `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` * `people-search` *
         /// `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` * `session-sharing` *
-        /// `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access` *
-        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
-        /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
-        /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `personalization-memory` * `personalization-memory-inferred` * `personalization-memory-user-defined` *
+        /// `personalization-suggested-highlights` * `mobile-app-access` * `disable-agent-sharing` *
+        /// `disable-image-generation` * `disable-video-generation` * `music-generation` * `speech-generation` *
+        /// `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload` *
+        /// `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -62018,15 +62157,16 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// Output only. Feature config for the engine to opt in or opt out of features. Supported keys: *
         /// `agent-gallery` * `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` *
         /// `people-search` * `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` *
-        /// `session-sharing` * `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access`
-        /// * `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
+        /// `session-sharing` * `personalization-memory` * `personalization-memory-inferred` *
+        /// `personalization-memory-user-defined` * `personalization-suggested-highlights` * `mobile-app-access` *
+        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
         /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
         /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -62215,8 +62355,8 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// Output only. The `model_id` a client must send when the end-user picks the "Auto" entry (the empty
         /// `model_id`). Populated only for surfaces known to have no true "Auto" mode, where leaving the model unset
         /// would fall back to a platform default rather than a backend-chosen model. Empty on every other surface,
-        /// where "Auto" is resolved server-side, and when none of the surface's ranked models is available. When set,
-        /// it is always one of the non-empty `model_id`s present in `resolved_models`.
+        /// where "Auto" is resolved server-side, and when none of the surface's ranked models is eligible. When set, it
+        /// is always one of the non-empty `model_id`s present in `resolved_models`.
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("autoModelId")]
         public virtual string AutoModelId { get; set; }
@@ -62235,6 +62375,14 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("resolvedModels")]
         public virtual System.Collections.Generic.IList<GoogleCloudDiscoveryengineV1alphaWidgetConfigUiSettingsModelConfigInfoResolvedModel> ResolvedModels { get; set; }
+
+        /// <summary>
+        /// Output only. Virtual models available in the selector, in display order. Kept separate from
+        /// `resolved_models` for backward compatibility with clients that only send concrete model ids. Populated only
+        /// on Sobi surfaces when a virtual model entry is offered and resolves to an eligible concrete `model_id`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("virtualModels")]
+        public virtual System.Collections.Generic.IList<GoogleCloudDiscoveryengineV1alphaWidgetConfigUiSettingsModelConfigInfoVirtualModel> VirtualModels { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -62266,6 +62414,13 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("displayName")]
         public virtual string DisplayName { get; set; }
+
+        /// <summary>
+        /// Output only. The effort level to run Sobi tasks on this model at (e.g. `high`). Empty means the backend
+        /// names none. Valid values are those of `TaskSpec.ModelConfig.effort_level` in the Sobi TaskService API .
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("effortLevel")]
+        public virtual string EffortLevel { get; set; }
 
         /// <summary>
         /// Output only. Groups models that render together in the selector. Models sharing a value form one group;
@@ -62346,6 +62501,46 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// <summary>Output only. Regions where this model is launched.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("regions")]
         public virtual System.Collections.Generic.IList<string> Regions { get; set; }
+
+        /// <summary>
+        /// Output only. Whether this model's prompts and responses may be logged for abuse monitoring.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sensitivePromptLogging")]
+        public virtual System.Nullable<bool> SensitivePromptLogging { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>
+    /// A virtual model entry whose concrete backing model is resolved server-side. Kept separate from `resolved_models`
+    /// so clients that do not recognize virtual entries only see concrete models.
+    /// </summary>
+    public class GoogleCloudDiscoveryengineV1alphaWidgetConfigUiSettingsModelConfigInfoVirtualModel : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>
+        /// Output only. Display metadata and virtual identifier of the model (e.g. `gemini-flash-next`,
+        /// `gemini-pro-next`, or empty string for "Auto"). `effort_level` is the one this virtual entry names for
+        /// `target_model_id`, independent of that model's own entry in `resolved_models`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("model")]
+        public virtual GoogleCloudDiscoveryengineV1alphaWidgetConfigUiSettingsModelConfigInfoResolvedModel Model { get; set; }
+
+        /// <summary>
+        /// Output only. The `ModelSelectionMode` enum value name to pass through on Sobi TaskService requests when this
+        /// virtual entry is selected (e.g. `AUTO`, `GEMINI_FLASH_NEXT`, `GEMINI_PRO_NEXT`). May be empty when no
+        /// specific selection mode applies. Valid values are the enum value names of
+        /// `TaskSpec.ModelConfig.ModelSelectionMode` in the Sobi TaskService API .
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sobiModelSelectionMode")]
+        public virtual string SobiModelSelectionMode { get; set; }
+
+        /// <summary>
+        /// Output only. The concrete `model_id` that the client sends as the task's model when this virtual entry is
+        /// selected. Always matches one of the non-empty `model_id`s present in `resolved_models`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("targetModelId")]
+        public virtual string TargetModelId { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -63074,9 +63269,10 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
 
     /// <summary>
     /// Creates a one-way mapping of terms in search query to synonyms. The specified synonyms will act as synonyms for
-    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: Query
-    /// with "shoes" will also be considered as query with "running shoes", but query with "running shoes" will not be
-    /// considered as query with "shoes".
+    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: With term
+    /// "sandals" and synonyms "flip-flops" and "slides", a query with "sandals" will also be considered as a query with
+    /// "flip-flops" and "slides", but a query with "flip-flops" will not be considered as a query with "sandals" or
+    /// "slides".
     /// </summary>
     public class GoogleCloudDiscoveryengineV1betaControlOnewaySynonymsAction : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -65117,15 +65313,16 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// features, if it's present, all other feature state settings are ignored. * `agent-gallery` *
         /// `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` * `people-search` *
         /// `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` * `session-sharing` *
-        /// `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access` *
-        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
-        /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
-        /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `personalization-memory` * `personalization-memory-inferred` * `personalization-memory-user-defined` *
+        /// `personalization-suggested-highlights` * `mobile-app-access` * `disable-agent-sharing` *
+        /// `disable-image-generation` * `disable-video-generation` * `music-generation` * `speech-generation` *
+        /// `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload` *
+        /// `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -70059,6 +70256,21 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         public virtual string ETag { get; set; }
     }
 
+    /// <summary>Response to a user query.</summary>
+    public class GoogleCloudNotebooklmV1alphaAnswerResponse : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>
+        /// Response in markdown format. When streaming, this value is the total markdown string from the beginning. It
+        /// may not exactly match the tailwind doc representation during intermediate steps; it will match when the
+        /// answer is complete. Citation tags are not stripped from the text.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("response")]
+        public virtual string Response { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
     /// <summary>An audio overview of a notebook. This is a summary of the notebook in audio format.</summary>
     public class GoogleCloudNotebooklmV1alphaAudioOverview : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -70092,6 +70304,13 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// <summary>The status of the audio overview.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("status")]
         public virtual string Status { get; set; }
+
+        /// <summary>
+        /// The title of the audio overview. At this time it's copied from the title of the notebook. This is only
+        /// present when the status is AUDIO_OVERVIEW_STATUS_COMPLETE.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("title")]
+        public virtual string Title { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -70161,6 +70380,46 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("names")]
         public virtual System.Collections.Generic.IList<string> Names { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>A citation is a reference to a source of information.</summary>
+    public class GoogleCloudNotebooklmV1alphaCitation : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>
+        /// A unique identifier for the citation. Note: This is not stable across requests. Citations generated with the
+        /// same data in different requests will have different object ids.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("objectId")]
+        public virtual GoogleCloudNotebooklmV1alphaObjectId ObjectId { get; set; }
+
+        /// <summary>This is a measure of relevance. Higher is more relevant.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("score")]
+        public virtual System.Nullable<double> Score { get; set; }
+
+        /// <summary>The source that the citation came from.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sourceAttribution")]
+        public virtual GoogleCloudNotebooklmV1alphaCitationSource SourceAttribution { get; set; }
+
+        /// <summary>The markdown text of the citation.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("text")]
+        public virtual string Text { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>
+    /// Identifies the origin of a citation (i.e. a specific revision of an ingested source, a larger block of arbitrary
+    /// text, etc.)
+    /// </summary>
+    public class GoogleCloudNotebooklmV1alphaCitationSource : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>The source revision of the citation.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("ingestedSource")]
+        public virtual GoogleCloudNotebooklmV1alphaSourceRevision IngestedSource { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -70421,6 +70680,17 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         public virtual string ETag { get; set; }
     }
 
+    /// <summary>An action to perform a free form search.</summary>
+    public class GoogleCloudNotebooklmV1alphaFreeFormAction : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>The user query to perform a free form search.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("userQuery")]
+        public virtual string UserQuery { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
     /// <summary>Metadata about a google doc source.</summary>
     public class GoogleCloudNotebooklmV1alphaGoogleDocsSourceMetadata : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -70431,6 +70701,47 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// <summary>Output only. Revision id for the doc.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("revisionId")]
         public virtual string RevisionId { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>The source of a citation.</summary>
+    public class GoogleCloudNotebooklmV1alphaInputSource : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>The source of the citation.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sourceId")]
+        public virtual GoogleCloudNotebooklmV1alphaSourceId SourceId { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>Request for NotebookService.InteractSources method.</summary>
+    public class GoogleCloudNotebooklmV1alphaInteractSourcesRequest : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>Represents a common action to perform, e.g. query search.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("freeFormAction")]
+        public virtual GoogleCloudNotebooklmV1alphaFreeFormAction FreeFormAction { get; set; }
+
+        /// <summary>Required. The sources to interact with.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("inputSources")]
+        public virtual System.Collections.Generic.IList<GoogleCloudNotebooklmV1alphaInputSource> InputSources { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>Response for NotebookService.InteractSources method.</summary>
+    public class GoogleCloudNotebooklmV1alphaInteractSourcesResponse : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>The citations which were used to generate the answer.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("citations")]
+        public virtual System.Collections.Generic.IList<GoogleCloudNotebooklmV1alphaCitation> Citations { get; set; }
+
+        /// <summary>The response to the user.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("response")]
+        public virtual GoogleCloudNotebooklmV1alphaAnswerResponse Response { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -70587,6 +70898,17 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         public virtual string ETag { get; set; }
     }
 
+    /// <summary>A unique identifier for an object.</summary>
+    public class GoogleCloudNotebooklmV1alphaObjectId : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>The id of the object.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("id")]
+        public virtual string Id { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
     /// <summary>Request for NotebookService.ShareNotebook method.</summary>
     public class GoogleCloudNotebooklmV1alphaShareNotebookRequest : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -70714,6 +71036,23 @@ namespace Google.Apis.DiscoveryEngine.v1alpha.Data
         /// <summary>Metadata for a youtube video source.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("youtubeMetadata")]
         public virtual GoogleCloudNotebooklmV1alphaYoutubeMetadata YoutubeMetadata { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>
+    /// A pairing of a Source ID with a Revision ID to uniquely identify a source at a particular instant in time.
+    /// </summary>
+    public class GoogleCloudNotebooklmV1alphaSourceRevision : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>The revision ID of the referenced source.</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("revisionId")]
+        public virtual string RevisionId { get; set; }
+
+        /// <summary>The ID of the source referenced. [(validator.rule) = { is_required: "true" }];</summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("source")]
+        public virtual GoogleCloudNotebooklmV1alphaSourceId Source { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }

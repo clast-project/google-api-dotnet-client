@@ -87,11 +87,38 @@ namespace Google.Apis.Auth
                     var list = new List<string>();
                     while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
                     {
-                        list.Add(reader.GetString());
+                        list.Add(ReadArrayElementAsString(ref reader));
                     }
                     return list;
                 default:
                     throw new JsonException($"Unexpected token '{reader.TokenType}' for the audience claim.");
+            }
+        }
+
+        // Newtonsoft read an `aud` array as a JArray and stringified each element (JToken.ToString()), so a
+        // non-string element such as `5` became "5" instead of failing deserialization. Mirror that for scalars
+        // (upstream's audience validation relies on it); nested structures fall back to their raw JSON text.
+        private static string ReadArrayElementAsString(ref Utf8JsonReader reader)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.String:
+                    return reader.GetString();
+                case JsonTokenType.Number:
+                    return reader.HasValueSequence
+                        ? System.Text.Encoding.UTF8.GetString(System.Buffers.BuffersExtensions.ToArray(reader.ValueSequence))
+                        : System.Text.Encoding.UTF8.GetString(reader.ValueSpan.ToArray());
+                case JsonTokenType.True:
+                    return "True";
+                case JsonTokenType.False:
+                    return "False";
+                case JsonTokenType.Null:
+                    return "";
+                default:
+                    using (var element = JsonDocument.ParseValue(ref reader))
+                    {
+                        return element.RootElement.GetRawText();
+                    }
             }
         }
 
