@@ -1,4 +1,4 @@
-/*
+﻿/*
 Copyright 2020 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,7 +21,6 @@ using System.Text.Json.Nodes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -66,10 +65,19 @@ namespace Google.Apis.Auth
                 var validList = string.Join(", ", options.TrustedIssuers.Select(x => $"'{x}'"));
                 throw new InvalidJwtException($"JWT issuer incorrect. Must be one of: {validList}");
             }
-            // All audiences on the signed token should be trusted audiences.
-            if (options.TrustedAudiences.Count > 0 && signedToken.Payload.AudienceAsList.Except(options.TrustedAudiences).Any())
+            // The signed token should have at least one audience, and all audiences on the signed token
+            // should be trusted audiences.
+            if (options.TrustedAudiences.Count > 0)
             {
-                throw new InvalidJwtException("JWT contains untrusted 'aud' claim.");
+                var audiences = signedToken.Payload.AudienceAsList;
+                if (!audiences.Any())
+                {
+                    throw new InvalidJwtException("JWT must contain an 'aud' claim.");
+                }
+                if (audiences.Except(options.TrustedAudiences).Any())
+                {
+                    throw new InvalidJwtException("JWT contains untrusted 'aud' claim.");
+                }
             }
             // Issued at and expiration are present. Save them for time related validity checks.
             DateTimeOffset issuedAt = signedToken.Payload.IssuedAt ?? throw new InvalidJwtException("JWT must contain 'iat' and 'exp' claims");
@@ -268,13 +276,20 @@ namespace Google.Apis.Auth
 
         internal sealed class CertificateCache : CertificateCacheBase
         {
+            private static readonly Lazy<IHttpClientFactory> s_defaultHttpClientFactory =
+                new Lazy<IHttpClientFactory>(() => new HttpClientFactory());
+
+            // Internal for testing.
+            internal static IHttpClientFactory DefaultHttpClientFactory => s_defaultHttpClientFactory.Value;
+
             public CertificateCache() : base(SystemClock.Default)
             { }
 
             protected override async Task<string> FetchCertificatesAsync(
                 string certificatesLocation, SignedTokenVerificationOptions options, CancellationToken cancellationToken)
             {
-                using var httpClient = options?.HttpClientFactory?.CreateHttpClient(new CreateHttpClientArgs()) ?? new HttpClient();
+                var httpClientFactory = options?.HttpClientFactory ?? s_defaultHttpClientFactory.Value;
+                using var httpClient = httpClientFactory.CreateHttpClient(new CreateHttpClientArgs());
                 using var response = await httpClient.GetAsync(certificatesLocation, cancellationToken).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
                 return await response.Content.ReadAsStringAsync().ConfigureAwait(false);

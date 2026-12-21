@@ -78,7 +78,8 @@ input-preprocessing shim or a custom converter) instead of accepting the differe
 - **Was → Now:** Newtonsoft produced a `string` or `List<string>` for the `object`-typed `aud`; STJ would
   produce a `JsonElement`, breaking `AudienceAsList` and audience validation.
 - **Disposition:** `Preserved` via mitigation — `AudienceJsonConverter` reproduces the `string`/`List<string>`
-  result.
+  result. Non-string array elements are stringified like Newtonsoft's `JToken.ToString()` (`["a",5]` →
+  `"a"`, `"5"`; booleans → `"True"`/`"False"`), which upstream's 1.80.0 audience tests rely on.
 - **Detection signature:** `AudienceAsList` empty / audience validation failing for tokens with an `aud` array.
 - **Compat path:** the converter *is* the compat shim; any new `object`-typed JSON property elsewhere needs the
   same treatment.

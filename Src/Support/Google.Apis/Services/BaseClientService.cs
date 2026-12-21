@@ -51,6 +51,12 @@ namespace Google.Apis.Services
         /// <summary>The class logger.</summary>
         private static readonly ILogger Logger = ApplicationContext.Logger.ForType<BaseClientService>();
 
+        /// <summary>
+        /// Environment Variable provider. Set from <see cref="Initializer.EnvironmentVariableProvider"/>
+        /// if not null, otherwise <c>Environment.GetEnvironmentVariable</c>.
+        /// </summary>
+        private readonly Func<string, string> _environmentVariableProvider;
+
         /// <summary>The default maximum allowed length of a URL string for GET requests.</summary>
         [VisibleForTestOnly]
         public const uint DefaultMaxUrlLength = 2048;
@@ -64,6 +70,11 @@ namespace Google.Apis.Services
             /// Gets or sets the factory for creating <see cref="System.Net.Http.HttpClient"/> instance. If this 
             /// property is not set the service uses a new <see cref="Http.HttpClientFactory"/> instance.
             /// </summary>
+            /// <remarks>
+            /// Custom <see cref="IHttpClientFactory"/> implementations should disable automatic HTTP redirects on the
+            /// underlying <see cref="HttpMessageHandler"/> (for example,
+            /// <see cref="HttpClientHandler.AllowAutoRedirect"/> set to <c>false</c>).
+            /// </remarks>
             public IHttpClientFactory HttpClientFactory { get; set; }
 
             /// <summary>
@@ -144,6 +155,12 @@ namespace Google.Apis.Services
             /// </summary>
             public bool ValidateParameters { get; set; } = true;
 
+            /// <summary>
+            /// Environment Variable provider. Sets <see cref="BaseClientService._environmentVariableProvider"/>
+            /// downstream in <see cref="BaseClientService"/>. Only used for testing.
+            /// </summary>
+            internal Func<string, string> EnvironmentVariableProvider { get; set; }
+
             /// <summary>Constructs a new initializer with default values.</summary>
             public Initializer()
             {
@@ -189,6 +206,7 @@ namespace Google.Apis.Services
 #pragma warning disable CS0618 // We still need to initialize the value on construction but the setter is rightly obsolete.
             UniverseDomain = initializer.UniverseDomain;
 #pragma warning restore CS0618 // Type or member is obsolete
+            _environmentVariableProvider = initializer.EnvironmentVariableProvider ?? Environment.GetEnvironmentVariable;
             HttpClientTimeout = initializer.HttpClientTimeout;
             ValidateParameters = initializer.ValidateParameters;
             if (ApplicationName == null)
@@ -247,7 +265,8 @@ namespace Google.Apis.Services
         /// </list>
         /// </summary>
         private string EffectiveConfiguredUniverseDomain =>
-            UniverseDomain ?? GetNonWhiteSpaceOrNullEnvironmentVariable(UniverseDomainEnvironmentVariable);
+            UniverseDomain ??
+                GetNonWhiteSpaceOrNullEnvironmentVariable(UniverseDomainEnvironmentVariable);
 
         /// <summary>
         /// The timeout to set on <see cref="HttpClient"/> instances used by the service.
@@ -339,10 +358,11 @@ namespace Google.Apis.Services
         /// </returns>
         protected internal string GetEffectiveUri(string explicitUri, string defaultUri) =>
             // Note this method needs to receive explicit and default URIs so we can use
-            // it for the batch endpoint as well. The batch endpoint does not have an
-            // override mechanism, so we pass explicitUri as null in that case.
+            // it for the batch endpoint as well. The batch endpoint does not have its own
+            // override. Generated code builds the explicit batch URI from the host of
+            // BaseUriOverride and the batch path, or passes null when there is no override.
             explicitUri ??
-            (EffectiveConfiguredUniverseDomain is string configureUniverseDomain ? defaultUri?.Replace(DefaultUniverseDomain, UniverseDomain) :
+            (EffectiveConfiguredUniverseDomain is string configureUniverseDomain ? defaultUri?.Replace(DefaultUniverseDomain, configureUniverseDomain) :
             defaultUri);
 
         #region IClientService Members
@@ -482,9 +502,9 @@ namespace Google.Apis.Services
         /// Retrieves the value of the environment variable with <paramref name="name"/>,
         /// mapping empty or whitespace-only strings to null.
         /// </summary>
-        private static string GetNonWhiteSpaceOrNullEnvironmentVariable(string name)
+        private string GetNonWhiteSpaceOrNullEnvironmentVariable(string name)
         {
-            var value = Environment.GetEnvironmentVariable(name);
+            var value = _environmentVariableProvider(name);
             return string.IsNullOrWhiteSpace(value) ? null : value;
         }
     }

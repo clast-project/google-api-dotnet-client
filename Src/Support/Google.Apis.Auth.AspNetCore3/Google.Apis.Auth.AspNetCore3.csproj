@@ -32,6 +32,10 @@ Supported Platforms:
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="3.0.3" />
     <ProjectReference Include="..\Google.Apis.Auth\Google.Apis.Auth.csproj" />
+    <!-- Clast: this assembly compiles against Auth's netstandard2.0 build, which binds System.Text.Json 9.0.0.
+         A net8.0 consumer resolves Auth's net8.0 asset (in-box STJ 8) and would lack 9.0.0 at runtime
+         (FileNotFoundException), so the dependency is declared here so that it flows to consumers. -->
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
   </ItemGroup>
 
 </Project>

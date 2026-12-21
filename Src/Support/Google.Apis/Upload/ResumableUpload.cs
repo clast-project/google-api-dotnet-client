@@ -25,6 +25,7 @@ using Google.Apis.Util;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -68,6 +69,9 @@ namespace Google.Apis.Upload
         /// <summary>Content-Range header value for the body upload of zero length files.</summary>
         private const string ZeroByteContentRangeHeader = "bytes */0";
 
+        /// <summary>Maximum consecutive chunk iterations returning 308 without server progress.</summary>
+        internal const int MaxConsecutiveNonAdvancingResponses = 3;
+
         /// <summary>
         /// The x-goog-api-client header value used for resumable uploads initiated without any options or an HttpClient.
         /// </summary>
@@ -108,6 +112,7 @@ namespace Google.Apis.Upload
             ResumableUploadOptions options = null)
         {
             uploadUri.ThrowIfNull(nameof(uploadUri));
+            ValidateUploadUriArgument(uploadUri, nameof(uploadUri));
             return new InitiatedResumableUpload(uploadUri, contentStream, options);
         }
 
@@ -226,6 +231,7 @@ namespace Google.Apis.Upload
         class ServerErrorCallback : IHttpUnsuccessfulResponseHandler, IHttpExceptionHandler
         {
             private ResumableUpload Owner { get; set; }
+            internal bool StatusQueryIssued { get; private set; }
 
             /// <summary>
             /// Constructs a new callback and register it as unsuccessful response handler and exception handler on the 
@@ -275,6 +281,7 @@ namespace Google.Apis.Upload
             /// <summary>Changes the request in order to resume the interrupted upload.</summary>
             private bool OnServerError(HttpRequestMessage request)
             {
+                StatusQueryIssued = true;
                 // Clear all headers and set Content-Range and Content-Length headers.
                 var range = String.Format("bytes */{0}", Owner.StreamLength < 0 ? "*" : Owner.StreamLength.ToString());
                 request.Headers.Clear();
@@ -417,11 +424,14 @@ namespace Google.Apis.Upload
         public async Task<IUploadProgress> UploadAsync(CancellationToken cancellationToken)
         {
             BytesServerReceived = 0;
+            BytesClientSent = 0;
             UpdateProgress(new ResumableUploadProgress(UploadStatus.Starting, 0));
 
             try
             {
-                UploadUri = await InitiateSessionAsync(cancellationToken).ConfigureAwait(false);
+                var sessionUri = await InitiateSessionAsync(cancellationToken).ConfigureAwait(false);
+                ValidateUploadUri(sessionUri);
+                UploadUri = sessionUri;
                 if (ContentStream.CanSeek)
                 {
                     SendUploadSessionData(new ResumeableUploadSessionData(UploadUri));
@@ -524,6 +534,7 @@ namespace Google.Apis.Upload
             {
                 if (ContentStream.CanSeek)
                 {
+                    ValidateUploadUriArgument(uploadUri, nameof(uploadUri));
                     Logger.Info("Resuming after program restart: UploadUri={0}", uploadUri);
                     UploadUri = uploadUri;
                 }
@@ -553,7 +564,7 @@ namespace Google.Apis.Upload
                 response = await HttpClient.SendAsync(request, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (await HandleResponse(response).ConfigureAwait(false))
+                if (await HandleResponse(response, isStatusQuery: true, hasClientSentBound: uploadUri == null).ConfigureAwait(false))
                 {
                     // All the media was successfully upload.
                     UpdateProgress(new ResumableUploadProgress(UploadStatus.Completed, BytesServerReceived));
@@ -582,8 +593,25 @@ namespace Google.Apis.Upload
         {
             try
             {
-                while (!await SendNextChunkAsync(ContentStream, cancellationToken).ConfigureAwait(false))
+                int consecutiveNonAdvancingResponses = 0;
+                while (true)
                 {
+                    long bytesServerReceivedBefore = BytesServerReceived;
+                    if (await SendNextChunkAsync(ContentStream, cancellationToken).ConfigureAwait(false))
+                    {
+                        break;
+                    }
+
+                    if (BytesServerReceived > bytesServerReceivedBefore)
+                    {
+                        consecutiveNonAdvancingResponses = 0;
+                    }
+                    else if (++consecutiveNonAdvancingResponses > MaxConsecutiveNonAdvancingResponses)
+                    {
+                        throw new InvalidOperationException(
+                            "The upload failed to advance after repeated non-advancing responses.");
+                    }
+
                     UpdateProgress(new ResumableUploadProgress(UploadStatus.Uploading, BytesServerReceived));
                 }
                 UpdateProgress(new ResumableUploadProgress(UploadStatus.Completed, BytesServerReceived));
@@ -633,7 +661,8 @@ namespace Google.Apis.Upload
                     BaseUri = UploadUri,
                     Method = HttpConsts.Put
                 }.CreateRequest();
-            new ServerErrorCallback(this).AddToRequest(request);
+            var errorCallback = new ServerErrorCallback(this);
+            errorCallback.AddToRequest(request);
 
             // Prepare next chunk to send, populating the Buffer property. (This may reuse an existing
             // buffer, or create a new one.)
@@ -648,7 +677,12 @@ namespace Google.Apis.Upload
             BytesClientSent = BytesServerReceived + contentLength;
             if (StreamLength != UnknownSize && BytesClientSent == StreamLength)
             {
-                LastRequestExecuting?.Invoke(request);
+                var lastRequestExecuting = LastRequestExecuting;
+                if (lastRequestExecuting != null)
+                {
+                    lastRequestExecuting.Invoke(request);
+                    ValidateUploadUri(request.RequestUri, UploadUri);
+                }
             }
             Logger.Debug("MediaUpload[{0}] - Sending bytes={1}-{2}", UploadUri, BytesServerReceived,
                 BytesClientSent - 1);
@@ -659,7 +693,10 @@ namespace Google.Apis.Upload
             long bytesServerReceivedBefore = BytesServerReceived;
             HttpResponseMessage response = await HttpClient.SendAsync(request, cancellationToken)
                 .ConfigureAwait(false);
-            var completed = await HandleResponse(response).ConfigureAwait(false);
+            var completed = await HandleResponse(
+                response,
+                isStatusQuery: errorCallback.StatusQueryIssued,
+                hasClientSentBound: true).ConfigureAwait(false);
             long bytesServerReceivedAfter = BytesServerReceived;
 
             int bytesReceivedFromChunk = (int) (bytesServerReceivedAfter - bytesServerReceivedBefore);
@@ -677,7 +714,7 @@ namespace Google.Apis.Upload
 
         /// <summary>Handles a media upload HTTP response.</summary>
         /// <returns><c>True</c> if the entire media has been completely uploaded.</returns>
-        private async Task<bool> HandleResponse(HttpResponseMessage response)
+        private async Task<bool> HandleResponse(HttpResponseMessage response, bool isStatusQuery, bool hasClientSentBound)
         {
             if (response.IsSuccessStatusCode)
             {
@@ -686,11 +723,45 @@ namespace Google.Apis.Upload
             }
             else if (response.StatusCode == (HttpStatusCode)308)
             {
+                if (StreamLength == 0)
+                {
+                    throw new InvalidOperationException("Received unexpected 308 status for a zero-byte upload.");
+                }
+
                 // The upload protocol uses 308 to indicate that there is more data expected from the server.
-                // If the server has received no bytes, it indicates this by not including
-                // a Range header in the response..
-                var range = response.Headers.FirstOrDefault(x => x.Key.Equals("range", StringComparison.OrdinalIgnoreCase)).Value?.First();
-                BytesServerReceived = GetNextByte(range);
+                // On a status query (bytes */*), a missing Range header means 0 bytes have been received.
+                long nextByte = GetNextByte(response, allowMissingRange: isStatusQuery);
+
+                if (isStatusQuery)
+                {
+                    if (nextByte < BytesServerReceived)
+                    {
+                        throw new InvalidOperationException("The upload response Range header regressed.");
+                    }
+                }
+                else
+                {
+                    if (nextByte <= BytesServerReceived)
+                    {
+                        throw new InvalidOperationException("The upload response Range header did not advance.");
+                    }
+                }
+
+                if (hasClientSentBound && nextByte > BytesClientSent)
+                {
+                    throw new InvalidOperationException("The upload response Range header exceeds bytes sent.");
+                }
+
+                if (StreamLength > 0 && nextByte == StreamLength)
+                {
+                    throw new InvalidOperationException("The upload response returned 308 for a completed upload.");
+                }
+
+                BytesServerReceived = nextByte;
+                if (BytesClientSent < nextByte)
+                {
+                    BytesClientSent = nextByte;
+                }
                 Logger.Debug("MediaUpload[{0}] - {1} Bytes were sent successfully", UploadUri, BytesServerReceived);
                 return false;
             }
@@ -776,10 +847,75 @@ namespace Google.Apis.Upload
             await Buffer.PopulateFromStreamAsync(stream, cancellationToken).ConfigureAwait(false);
         }
 
-        /// <summary>Returns the next byte index need to be sent.</summary>
-        private long GetNextByte(string range)
+        /// <summary>Extracts and validates the next byte offset from a 308 response's Range header.</summary>
+        private long GetNextByte(HttpResponseMessage response, bool allowMissingRange)
         {
-            return range == null ? 0 : long.Parse(range.Substring(range.IndexOf('-') + 1)) + 1;
+            if (!response.Headers.TryGetValues("Range", out var rangeValues))
+            {
+                if (!allowMissingRange)
+                {
+                    throw new InvalidOperationException("The upload response is missing a Range header.");
+                }
+                return 0;
+            }
+
+            using var enumerator = rangeValues.GetEnumerator();
+            if (!enumerator.MoveNext())
+            {
+                throw new InvalidOperationException("The upload response contains an invalid Range header.");
+            }
+            string range = enumerator.Current;
+            if (enumerator.MoveNext() || !TryParseRangeNextByte(range, StreamLength, out long nextByte))
+            {
+                throw new InvalidOperationException("The upload response contains an invalid Range header.");
+            }
+            return nextByte;
+        }
+
+        /// <summary>Parses a 308 Range header value (<c>bytes=0-N</c> or <c>bytes 0-N</c>) into the next byte offset.</summary>
+        internal static bool TryParseRangeNextByte(string range, long streamLength, out long nextByte)
+        {
+            nextByte = 0;
+            if (string.IsNullOrWhiteSpace(range))
+            {
+                return false;
+            }
+
+            string trimmed = range.Trim();
+            const string equalsPrefix = "bytes=";
+            const string spacePrefix = "bytes ";
+            if (!trimmed.StartsWith(equalsPrefix, StringComparison.OrdinalIgnoreCase) &&
+                !trimmed.StartsWith(spacePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            // Both "bytes=" and "bytes " are 6 characters.
+            string span = trimmed.Substring(equalsPrefix.Length);
+            int dashIndex = span.IndexOf('-');
+            if (dashIndex <= 0 || dashIndex == span.Length - 1 || span.IndexOf('-', dashIndex + 1) >= 0)
+            {
+                return false;
+            }
+
+            string startPart = span.Substring(0, dashIndex);
+            string endPart = span.Substring(dashIndex + 1);
+            if (!long.TryParse(startPart, NumberStyles.None, CultureInfo.InvariantCulture, out long start) ||
+                start != 0 ||
+                !long.TryParse(endPart, NumberStyles.None, CultureInfo.InvariantCulture, out long end) ||
+                end == long.MaxValue)
+            {
+                return false;
+            }
+
+            nextByte = checked(end + 1);
+            if (streamLength >= 0 && nextByte > streamLength)
+            {
+                nextByte = 0;
+                return false;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -814,6 +950,79 @@ namespace Google.Apis.Upload
                 return String.Format("bytes {0}-{1}/{2}", chunkStart, chunkEnd, strLength);
             }
         }
+
+        #region URI Validation
+
+        private static string GetUploadUriValidationError(Uri uri, Uri expectedBaseUri = null)
+        {
+            if (uri == null || !uri.IsAbsoluteUri)
+            {
+                return "The upload URI must be an absolute HTTP or HTTPS URI.";
+            }
+
+            if (!UriUtilities.IsHttpOrHttpsScheme(uri))
+            {
+                return $"The upload URI scheme '{uri.Scheme}' is not supported. Only http and https URIs are allowed.";
+            }
+
+            if (uri.Port <= 0)
+            {
+                return $"The upload URI for origin '{UriUtilities.FormatOrigin(uri)}' must specify a valid port.";
+            }
+
+            if (!string.IsNullOrEmpty(uri.UserInfo))
+            {
+                return $"The upload URI for origin '{UriUtilities.FormatOrigin(uri)}' must not contain user information.";
+            }
+
+            if (expectedBaseUri != null && !AreEquivalentOrigin(expectedBaseUri, uri))
+            {
+                return $"The upload URI origin '{UriUtilities.FormatOrigin(uri)}' does not match the expected origin '{UriUtilities.FormatOrigin(expectedBaseUri)}'.";
+            }
+
+            return null;
+        }
+
+        private protected static void ValidateUploadUri(Uri uri, Uri expectedBaseUri = null)
+        {
+            string error = GetUploadUriValidationError(uri, expectedBaseUri);
+            if (error != null)
+            {
+                throw new InvalidOperationException(error);
+            }
+        }
+
+        private static void ValidateUploadUriArgument(Uri uri, string paramName)
+        {
+            string error = GetUploadUriValidationError(uri);
+            if (error != null)
+            {
+                throw new ArgumentException(error, paramName);
+            }
+        }
+
+        private static bool AreEquivalentOrigin(Uri expectedBase, Uri candidate)
+        {
+            if (UriUtilities.AreSameOrigin(expectedBase, candidate))
+            {
+                return true;
+            }
+
+            // Allow local emulator host aliases (localhost, 127.0.0.1, ::1) for plaintext HTTP on the same port.
+            return string.Equals(expectedBase.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+                   string.Equals(candidate.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+                   expectedBase.Port == candidate.Port &&
+                   IsLoopbackAlias(expectedBase) &&
+                   IsLoopbackAlias(candidate);
+        }
+
+        private static bool IsLoopbackAlias(Uri uri) =>
+            string.Equals(uri.IdnHost, "localhost", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(uri.IdnHost, "127.0.0.1", StringComparison.Ordinal) ||
+            string.Equals(uri.IdnHost, "::1", StringComparison.Ordinal) ||
+            string.Equals(uri.IdnHost, "[::1]", StringComparison.Ordinal);
+
+        #endregion
 
         /// <summary>
         /// A buffer to be uploaded. This abstraction allows us to use small byte arrays,
@@ -1145,13 +1354,26 @@ namespace Google.Apis.Upload
         {
             HttpRequestMessage request = CreateInitializeRequest();
             Options?.ModifySessionInitiationRequest?.Invoke(request);
-            var response = await Service.HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            Uri initiationUri = request.RequestUri;
+            ValidateUploadUri(initiationUri);
 
-            if (!response.IsSuccessStatusCode)
+            using (var response = await Service.HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false))
             {
-                throw await ExceptionForResponseAsync(response).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw await ExceptionForResponseAsync(response).ConfigureAwait(false);
+                }
+
+                // Uri.TryCreate(baseUri, relativeOrAbsoluteUri, ...) handles both absolute and relative Location headers.
+                if (response.Headers.Location == null ||
+                    !Uri.TryCreate(initiationUri, response.Headers.Location, out Uri sessionUri))
+                {
+                    throw new InvalidOperationException("The upload session initiation response did not contain a valid Location URI.");
+                }
+
+                ValidateUploadUri(sessionUri, initiationUri);
+                return sessionUri;
             }
-            return response.Headers.Location;
         }
 
         /// <summary>Creates a request to initialize a request.</summary>

@@ -21259,7 +21259,13 @@ namespace Google.Apis.DiscoveryEngine.v1
                         /// `license_assignment_state = NO_LICENSE_ATTEMPTED_LOGIN` to list users who attempted login
                         /// but no license assigned. * `license_assignment_state != NO_LICENSE_ATTEMPTED_LOGIN` to
                         /// filter out users who attempted login but no license assigned. * `user_principal =
-                        /// user1@example.com` to list user license for `user1@example.com`.
+                        /// user1@example.com` to list user license for `user1@example.com`. *
+                        /// `containsCaseInsensitive(user_principal, "ann")` to list user licenses whose
+                        /// `user_principal` contains `ann`, ignoring case. The text must be a double-quoted string of 1
+                        /// to 256 bytes in UTF-8. In it, a backslash escapes a double quote or a backslash, and no
+                        /// other character. The function is supported only for `user_principal`. Combine terms with a
+                        /// comma; every term must match. For example: `license_assignment_state = ASSIGNED,
+                        /// containsCaseInsensitive(user_principal, "ann")`.
                         /// </summary>
                         [Google.Apis.Util.RequestParameterAttribute("filter", Google.Apis.Util.RequestParameterType.Query)]
                         public virtual string Filter { get; set; }
@@ -27909,9 +27915,10 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
 
     /// <summary>
     /// Creates a one-way mapping of terms in search query to synonyms. The specified synonyms will act as synonyms for
-    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: Query
-    /// with "shoes" will also be considered as query with "running shoes", but query with "running shoes" will not be
-    /// considered as query with "shoes".
+    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: With term
+    /// "sandals" and synonyms "flip-flops" and "slides", a query with "sandals" will also be considered as a query with
+    /// "flip-flops" and "slides", but a query with "flip-flops" will not be considered as a query with "sandals" or
+    /// "slides".
     /// </summary>
     public class GoogleCloudDiscoveryengineV1ControlOnewaySynonymsAction : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -31513,15 +31520,16 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// features, if it's present, all other feature state settings are ignored. * `agent-gallery` *
         /// `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` * `people-search` *
         /// `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` * `session-sharing` *
-        /// `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access` *
-        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
-        /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
-        /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `personalization-memory` * `personalization-memory-inferred` * `personalization-memory-user-defined` *
+        /// `personalization-suggested-highlights` * `mobile-app-access` * `disable-agent-sharing` *
+        /// `disable-image-generation` * `disable-video-generation` * `music-generation` * `speech-generation` *
+        /// `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload` *
+        /// `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -40087,15 +40095,16 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// Output only. Feature config for the engine to opt in or opt out of features. Supported keys: *
         /// `agent-gallery` * `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` *
         /// `people-search` * `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` *
-        /// `session-sharing` * `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access`
-        /// * `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
+        /// `session-sharing` * `personalization-memory` * `personalization-memory-inferred` *
+        /// `personalization-memory-user-defined` * `personalization-suggested-highlights` * `mobile-app-access` *
+        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
         /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
         /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -40284,8 +40293,8 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// Output only. The `model_id` a client must send when the end-user picks the "Auto" entry (the empty
         /// `model_id`). Populated only for surfaces known to have no true "Auto" mode, where leaving the model unset
         /// would fall back to a platform default rather than a backend-chosen model. Empty on every other surface,
-        /// where "Auto" is resolved server-side, and when none of the surface's ranked models is available. When set,
-        /// it is always one of the non-empty `model_id`s present in `resolved_models`.
+        /// where "Auto" is resolved server-side, and when none of the surface's ranked models is eligible. When set, it
+        /// is always one of the non-empty `model_id`s present in `resolved_models`.
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("autoModelId")]
         public virtual string AutoModelId { get; set; }
@@ -40304,6 +40313,14 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("resolvedModels")]
         public virtual System.Collections.Generic.IList<GoogleCloudDiscoveryengineV1WidgetConfigUiSettingsModelConfigInfoResolvedModel> ResolvedModels { get; set; }
+
+        /// <summary>
+        /// Output only. Virtual models available in the selector, in display order. Kept separate from
+        /// `resolved_models` for backward compatibility with clients that only send concrete model ids. Populated only
+        /// on Sobi surfaces when a virtual model entry is offered and resolves to an eligible concrete `model_id`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("virtualModels")]
+        public virtual System.Collections.Generic.IList<GoogleCloudDiscoveryengineV1WidgetConfigUiSettingsModelConfigInfoVirtualModel> VirtualModels { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -40335,6 +40352,13 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("displayName")]
         public virtual string DisplayName { get; set; }
+
+        /// <summary>
+        /// Output only. The effort level to run Sobi tasks on this model at (e.g. `high`). Empty means the backend
+        /// names none. Valid values are those of `TaskSpec.ModelConfig.effort_level` in the Sobi TaskService API .
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("effortLevel")]
+        public virtual string EffortLevel { get; set; }
 
         /// <summary>
         /// Output only. Groups models that render together in the selector. Models sharing a value form one group;
@@ -40415,6 +40439,46 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// <summary>Output only. Regions where this model is launched.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("regions")]
         public virtual System.Collections.Generic.IList<string> Regions { get; set; }
+
+        /// <summary>
+        /// Output only. Whether this model's prompts and responses may be logged for abuse monitoring.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sensitivePromptLogging")]
+        public virtual System.Nullable<bool> SensitivePromptLogging { get; set; }
+
+        /// <summary>The ETag of the item.</summary>
+        public virtual string ETag { get; set; }
+    }
+
+    /// <summary>
+    /// A virtual model entry whose concrete backing model is resolved server-side. Kept separate from `resolved_models`
+    /// so clients that do not recognize virtual entries only see concrete models.
+    /// </summary>
+    public class GoogleCloudDiscoveryengineV1WidgetConfigUiSettingsModelConfigInfoVirtualModel : Google.Apis.Requests.IDirectResponseSchema
+    {
+        /// <summary>
+        /// Output only. Display metadata and virtual identifier of the model (e.g. `gemini-flash-next`,
+        /// `gemini-pro-next`, or empty string for "Auto"). `effort_level` is the one this virtual entry names for
+        /// `target_model_id`, independent of that model's own entry in `resolved_models`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("model")]
+        public virtual GoogleCloudDiscoveryengineV1WidgetConfigUiSettingsModelConfigInfoResolvedModel Model { get; set; }
+
+        /// <summary>
+        /// Output only. The `ModelSelectionMode` enum value name to pass through on Sobi TaskService requests when this
+        /// virtual entry is selected (e.g. `AUTO`, `GEMINI_FLASH_NEXT`, `GEMINI_PRO_NEXT`). May be empty when no
+        /// specific selection mode applies. Valid values are the enum value names of
+        /// `TaskSpec.ModelConfig.ModelSelectionMode` in the Sobi TaskService API .
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sobiModelSelectionMode")]
+        public virtual string SobiModelSelectionMode { get; set; }
+
+        /// <summary>
+        /// Output only. The concrete `model_id` that the client sends as the task's model when this virtual entry is
+        /// selected. Always matches one of the non-empty `model_id`s present in `resolved_models`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("targetModelId")]
+        public virtual string TargetModelId { get; set; }
 
         /// <summary>The ETag of the item.</summary>
         public virtual string ETag { get; set; }
@@ -41092,6 +41156,14 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("parentPrograms")]
         public virtual System.Collections.Generic.IList<string> ParentPrograms { get; set; }
+
+        /// <summary>
+        /// Output only. Position of the program in its experiment's creation order, starting at 1 and unique within the
+        /// experiment. Zero for programs created before the service assigned sequence numbers, and unset on
+        /// `AcquirePrograms` responses.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("sequenceNumber")]
+        public virtual System.Nullable<long> SequenceNumber { get; set; }
 
         /// <summary>Output only. State of the program.</summary>
         [Newtonsoft.Json.JsonPropertyAttribute("state")]
@@ -43278,9 +43350,10 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
 
     /// <summary>
     /// Creates a one-way mapping of terms in search query to synonyms. The specified synonyms will act as synonyms for
-    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: Query
-    /// with "shoes" will also be considered as query with "running shoes", but query with "running shoes" will not be
-    /// considered as query with "shoes".
+    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: With term
+    /// "sandals" and synonyms "flip-flops" and "slides", a query with "sandals" will also be considered as a query with
+    /// "flip-flops" and "slides", but a query with "flip-flops" will not be considered as a query with "sandals" or
+    /// "slides".
     /// </summary>
     public class GoogleCloudDiscoveryengineV1alphaControlOnewaySynonymsAction : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -46331,6 +46404,20 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         public virtual System.Collections.Generic.IList<string> DataStoreIds { get; set; }
 
         /// <summary>
+        /// Optional. Fully qualified resource names of associated data stores. Data stores may be in different
+        /// collections, but must be in the same project and location as the engine. Supported for SOLUTION_TYPE_SEARCH,
+        /// SOLUTION_TYPE_AI_MODE, and SOLUTION_TYPE_GENERATIVE_CHAT engines. SOLUTION_TYPE_CHAT and
+        /// SOLUTION_TYPE_RECOMMENDATION do not support `data_stores`; use data_store_ids instead. Format:
+        /// `projects/{project_number}/locations/{location}/collections/{collection}/dataStores/{data_store}` A numeric
+        /// `{project_number}` and the full collection-qualified resource name are required; project IDs and
+        /// collection-less `DataStore` names are rejected. Note this field is a superset of data_store_ids. If both
+        /// `data_stores` and `data_store_ids` are set, they are merged and deduplicated, and data stores in
+        /// `default_collection` are also returned in `data_store_ids`.
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("dataStores")]
+        public virtual System.Collections.Generic.IList<string> DataStores { get; set; }
+
+        /// <summary>
         /// Output only. Whether the project is allowed to set `global_feature_toggle_state` to `DELAYED`.
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("delayedGlobalFeatureToggleStateAllowed")]
@@ -46367,15 +46454,16 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// features, if it's present, all other feature state settings are ignored. * `agent-gallery` *
         /// `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` * `people-search` *
         /// `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` * `session-sharing` *
-        /// `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access` *
-        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
-        /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
-        /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `personalization-memory` * `personalization-memory-inferred` * `personalization-memory-user-defined` *
+        /// `personalization-suggested-highlights` * `mobile-app-access` * `disable-agent-sharing` *
+        /// `disable-image-generation` * `disable-video-generation` * `music-generation` * `speech-generation` *
+        /// `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload` *
+        /// `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
@@ -53972,9 +54060,10 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
 
     /// <summary>
     /// Creates a one-way mapping of terms in search query to synonyms. The specified synonyms will act as synonyms for
-    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: Query
-    /// with "shoes" will also be considered as query with "running shoes", but query with "running shoes" will not be
-    /// considered as query with "shoes".
+    /// each of the specified search terms. The search terms will not act as synonyms for each other. Example: With term
+    /// "sandals" and synonyms "flip-flops" and "slides", a query with "sandals" will also be considered as a query with
+    /// "flip-flops" and "slides", but a query with "flip-flops" will not be considered as a query with "sandals" or
+    /// "slides".
     /// </summary>
     public class GoogleCloudDiscoveryengineV1betaControlOnewaySynonymsAction : Google.Apis.Requests.IDirectResponseSchema
     {
@@ -56015,15 +56104,16 @@ namespace Google.Apis.DiscoveryEngine.v1.Data
         /// features, if it's present, all other feature state settings are ignored. * `agent-gallery` *
         /// `no-code-agent-builder` * `prompt-gallery` * `model-selector` * `notebook-lm` * `people-search` *
         /// `people-search-org-chart` * `bi-directional-audio` * `speech-to-text` * `feedback` * `session-sharing` *
-        /// `personalization-memory` * `personalization-suggested-highlights` * `mobile-app-access` *
-        /// `disable-agent-sharing` * `disable-image-generation` * `disable-video-generation` * `music-generation` *
-        /// `speech-generation` * `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload`
-        /// * `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
-        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `disable-projects` *
-        /// `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` * `multi-agent-orchestration`
-        /// * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` * `code-extraction` *
-        /// `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` * `agent-scheduling` *
-        /// `preview-agents` * `plugins`
+        /// `personalization-memory` * `personalization-memory-inferred` * `personalization-memory-user-defined` *
+        /// `personalization-suggested-highlights` * `mobile-app-access` * `disable-agent-sharing` *
+        /// `disable-image-generation` * `disable-video-generation` * `music-generation` * `speech-generation` *
+        /// `disable-onedrive-upload` * `disable-talk-to-content` * `disable-google-drive-upload` *
+        /// `disable-welcome-emails` * `disable-canvas` * `canvas-workspace` * `canvas-app-builder` * `skills` *
+        /// `skill-sharing` * `skill-sharing-without-admin-approval` * `skill-security-scan` * `skill-upload` *
+        /// `disable-projects` * `sobi` * `enable-end-user-sharing-with-groups` * `single-agent-orchestration` *
+        /// `multi-agent-orchestration` * `cross-product-intelligence` * `workflow-agents` * `in-app-notifications` *
+        /// `code-extraction` * `remote-vm` * `license-tier-badge` * `canvas-app-sharing` * `agent-marketplace` *
+        /// `agent-scheduling` * `preview-agents` * `plugins` * `mcp-apps`
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("features")]
         public virtual System.Collections.Generic.IDictionary<string, string> Features { get; set; }
